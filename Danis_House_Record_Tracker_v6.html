@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dani's House Record Tracker</title>
+<style>
+:root{
+  --bg:#fff1f7;--card:#fff;--text:#222;--muted:#666;--pink:#db2777;--pink-dark:#be185d;
+  --pink-soft:#fce7f3;--border:#f3d4e3;--danger:#dc2626;
+}
+*{box-sizing:border-box;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body{background:radial-gradient(circle at top left,#fbcfe8,transparent 35%),var(--bg);margin:0;padding:16px;color:var(--text)}
+.app{max-width:900px;margin:0 auto}
+header{display:grid;gap:12px;margin-bottom:16px}
+h1{margin:0;font-size:clamp(2rem,9vw,3rem);letter-spacing:-.06em}
+p{color:var(--muted);margin:6px 0 0}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:16px;margin-bottom:16px;box-shadow:0 8px 24px rgba(190,24,93,.1)}
+label{display:block;color:var(--muted);font-size:.8rem;font-weight:800;margin-top:10px}
+input,select,textarea,button{width:100%;padding:13px;margin-top:6px;border-radius:14px;border:1px solid var(--border);font-size:16px}
+textarea{min-height:95px;resize:vertical}
+button{background:var(--pink);color:white;border:none;font-weight:850;cursor:pointer}
+button:active{transform:scale(.98)}
+.ghost{background:white;color:var(--pink);border:1px solid #f9a8d4}
+.danger{background:#fee2e2;color:var(--danger)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.stat{background:white;border:1px solid var(--border);border-radius:16px;padding:12px}
+.stat strong{display:block;font-size:1.5rem}
+.stat span{color:var(--muted);font-size:.78rem;font-weight:800}
+.toolbar{display:grid;gap:10px}
+.list{display:grid;gap:12px}
+.house{background:white;border:1px solid var(--border);border-radius:18px;padding:14px}
+.house-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.title{font-size:1.08rem;font-weight:900}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.badge{display:inline-block;background:var(--pink-soft);color:var(--pink-dark);padding:5px 9px;border-radius:999px;font-size:.78rem;font-weight:850}
+.note{white-space:pre-wrap;color:#344054;line-height:1.45;margin-top:10px}
+.house-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.empty{text-align:center;color:var(--muted);border:1px dashed #f9a8d4;border-radius:18px;padding:24px;background:white}
+@media(min-width:720px){
+  header{grid-template-columns:1fr auto;align-items:center}
+  .actions{display:flex}
+  .toolbar{grid-template-columns:1fr 180px}
+  .house-actions{display:flex}
+}
+@media(max-width:430px){
+  .row,.stats,.actions{grid-template-columns:1fr}
+}
+@media print{
+  .actions,.form-card,.toolbar,.house-actions{display:none!important}
+  body{background:white}
+  .card,.house{box-shadow:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div>
+    <h1>Dani's House Record Tracker</h1>
+    <p>Track each house by territory, area, address, status, and notes.</p>
+  </div>
+  <div class="actions">
+    <button class="ghost" id="exportBtn" type="button">Export Backup</button>
+    <button class="ghost" id="printBtn" type="button">Print</button>
+  </div>
+</header>
+
+<section class="card form-card">
+  <h2>Add House</h2>
+  <label for="territory">Territory number</label>
+  <input id="territory" placeholder="Example: Territory 12">
+
+  <label for="area">Area / neighborhood</label>
+  <input id="area" placeholder="Example: Oak Street / North Side">
+
+  <div class="row">
+    <div>
+      <label for="houseNumber">House number</label>
+      <input id="houseNumber" placeholder="123" required>
+    </div>
+    <div>
+      <label for="houseStreet">House street</label>
+      <input id="houseStreet" placeholder="Oak St">
+    </div>
+  </div>
+
+  <label for="name">Householder name optional</label>
+  <input id="name" placeholder="Optional">
+
+  <div class="row">
+    <div>
+      <label for="status">Status</label>
+      <select id="status">
+        <option>Not at Home</option>
+        <option>Return Visit</option>
+        <option>Do Not Call</option>
+      </select>
+    </div>
+    <div>
+      <label for="language">Language optional</label>
+      <input id="language" placeholder="Optional">
+    </div>
+  </div>
+
+  <label for="notes">Notes</label>
+  <textarea id="notes" placeholder="Return visit notes, reminders, preferences, etc."></textarea>
+
+  <button id="saveBtn" type="button">Save House</button>
+</section>
+
+<section class="stats">
+  <div class="stat"><strong id="totalCount">0</strong><span>Total</span></div>
+  <div class="stat"><strong id="rvCount">0</strong><span>Return Visits</span></div>
+  <div class="stat"><strong id="dncCount">0</strong><span>Do Not Call</span></div>
+</section>
+
+<section class="card">
+  <h2>House Records</h2>
+  <div class="toolbar">
+    <input id="search" placeholder="Search territory, area, address, name, notes...">
+    <select id="statusFilter">
+      <option value="all">All statuses</option>
+      <option>Not at Home</option>
+      <option>Return Visit</option>
+      <option>Do Not Call</option>
+    </select>
+  </div>
+  <div id="list" class="list" style="margin-top:14px"></div>
+</section>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let houses = JSON.parse(localStorage.getItem("daniHouseRecordsV5") || "[]");
+let editingId = null;
+
+function saveToStorage(){
+  localStorage.setItem("daniHouseRecordsV5", JSON.stringify(houses));
+}
+
+function esc(value){
+  return String(value || "")
+    .replaceAll("&","&amp;")
+    .replaceAll("<","&lt;")
+    .replaceAll(">","&gt;")
+    .replaceAll('"',"&quot;")
+    .replaceAll("'","&#039;");
+}
+
+function prefillLast(){
+  if(houses.length){
+    const last = houses[houses.length - 1];
+    $("territory").value = last.territory || "";
+    $("area").value = last.area || "";
+    $("houseStreet").value = last.houseStreet || "";
+  }
+}
+
+function clearForNext(lastTerritory, lastArea, lastStreet){
+  $("houseNumber").value = "";
+  $("houseStreet").value = lastStreet || "";
+  $("name").value = "";
+  $("language").value = "";
+  $("notes").value = "";
+  $("status").value = "Not at Home";
+  $("territory").value = lastTerritory || "";
+  $("area").value = lastArea || "";
+  editingId = null;
+  $("saveBtn").textContent = "Save House";
+  $("houseNumber").focus();
+}
+
+function getFiltered(){
+  const q = $("search").value.toLowerCase().trim();
+  const status = $("statusFilter").value;
+  return houses
+    .filter(h => {
+      const text = [h.territory,h.area,h.address,h.houseStreet,h.houseNumber,h.name,h.status,h.language,h.notes].join(" ").toLowerCase();
+      return (!q || text.includes(q)) && (status === "all" || h.status === status);
+    })
+    .sort((a,b) => (a.territory || "").localeCompare(b.territory || "") || (a.address || "").localeCompare(b.address || ""));
+}
+
+function updateStats(){
+  $("totalCount").textContent = houses.length;
+  $("rvCount").textContent = houses.filter(h => h.status === "Return Visit").length;
+  $("dncCount").textContent = houses.filter(h => h.status === "Do Not Call").length;
+}
+
+function render(){
+  updateStats();
+  const list = $("list");
+  const filtered = getFiltered();
+  list.innerHTML = "";
+
+  if(!filtered.length){
+    list.innerHTML = '<div class="empty">No house records yet.</div>';
+    return;
+  }
+
+  filtered.forEach(h => {
+    const div = document.createElement("div");
+    div.className = "house";
+    div.innerHTML = `
+      <div class="house-top">
+        <div>
+          <div class="title">${esc(h.address)}</div>
+          <div class="badges">
+            ${h.territory ? `<span class="badge">${esc(h.territory)}</span>` : ""}
+            ${h.area ? `<span class="badge">${esc(h.area)}</span>` : ""}
+            <span class="badge">${esc(h.status)}</span>
+            ${h.name ? `<span class="badge">${esc(h.name)}</span>` : ""}
+            ${h.language ? `<span class="badge">${esc(h.language)}</span>` : ""}
+          </div>
+        </div>
+      </div>
+      ${h.notes ? `<div class="note">${esc(h.notes)}</div>` : ""}
+      <div class="house-actions">
+        <button class="ghost" onclick="editHouse('${h.id}')">Edit</button>
+        <button class="danger" onclick="deleteHouse('${h.id}')">Delete</button>
+      </div>
+    `;
+    list.appendChild(div);
+  });
+}
+
+function collectForm(){
+  return {
+    id: editingId || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())),
+    territory: $("territory").value.trim(),
+    area: $("area").value.trim(),
+    houseNumber: $("houseNumber").value.trim(),
+    houseStreet: $("houseStreet").value.trim(),
+    address: ($("houseNumber").value.trim()+" "+$("houseStreet").value.trim()).trim(),
+    name: $("name").value.trim(),
+    status: $("status").value,
+    language: $("language").value.trim(),
+    notes: $("notes").value.trim(),
+    createdAt: Date.now()
+  };
+}
+
+$("saveBtn").addEventListener("click", () => {
+  const record = collectForm();
+  if(!record.houseNumber){
+    alert("Please enter a house address.");
+    return;
+  }
+
+  const lastTerritory = record.territory;
+  const lastArea = record.area;
+  const lastStreet = record.houseStreet;
+
+  if(editingId){
+    houses = houses.filter(h => h.id !== editingId);
+  }
+
+  houses.push(record);
+  saveToStorage();
+  clearForNext(lastTerritory, lastArea, lastStreet);
+  render();
+});
+
+window.editHouse = function(id){
+  const h = houses.find(x => x.id === id);
+  if(!h) return;
+
+  editingId = id;
+  $("territory").value = h.territory || "";
+  $("area").value = h.area || "";
+  $("houseNumber").value = h.houseNumber || "";
+  $("houseStreet").value = h.houseStreet || "";
+  $("name").value = h.name || "";
+  $("status").value = h.status || "Not at Home";
+  $("language").value = h.language || "";
+  $("notes").value = h.notes || "";
+  $("saveBtn").textContent = "Update House";
+  window.scrollTo({top:0,behavior:"smooth"});
+};
+
+window.deleteHouse = function(id){
+  houses = houses.filter(h => h.id !== id);
+  saveToStorage();
+  render();
+};
+
+$("search").addEventListener("input", render);
+$("statusFilter").addEventListener("change", render);
+
+$("printBtn").addEventListener("click", () => window.print());
+
+$("exportBtn").addEventListener("click", () => {
+  const backup = {
+    app: "Dani's House Record Tracker",
+    exportedAt: new Date().toISOString(),
+    houses
+  };
+  const blob = new Blob([JSON.stringify(backup,null,2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "danis-house-records-backup.json";
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+prefillLast();
+render();
+</script>
+</body>
+</html>
